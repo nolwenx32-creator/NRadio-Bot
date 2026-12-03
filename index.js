@@ -1,10 +1,15 @@
-const { Client, GatewayIntentBits } = require('discord.js');
+ const { Client, GatewayIntentBits } = require('discord.js');
 const {
     joinVoiceChannel,
+    getVoiceConnection,
     createAudioPlayer,
     createAudioResource,
-    NoSubscriberBehavior
+    StreamType,
+    NoSubscriberBehavior,
+    entersState,
+    VoiceConnectionStatus
 } = require('@discordjs/voice');
+const prism = require('prism-media');
 const ffmpegPath = require('ffmpeg-static');
 
 if (ffmpegPath) {
@@ -28,6 +33,27 @@ const player = createAudioPlayer({
     }
 });
 
+function createStreamResource(url) {
+    const transcoder = new prism.FFmpeg({
+        args: [
+            '-reconnect', '1',
+            '-reconnect_streamed', '1',
+            '-reconnect_delay_max', '5',
+            '-user_agent', 'Mozilla/5.0',
+            '-i', url,
+            '-analyzeduration', '0',
+            '-loglevel', '0',
+            '-f', 's16le',
+            '-ar', '48000',
+            '-ac', '2'
+        ]
+    });
+
+    return createAudioResource(transcoder, {
+        inputType: StreamType.Raw
+    });
+}
+
 client.once('clientReady', () => {
     console.log(`Connecté en tant que ${client.user.tag}`);
 });
@@ -44,14 +70,19 @@ client.on('messageCreate', async (message) => {
         }
 
         try {
-            const connection = joinVoiceChannel({
-                channelId: voiceChannel.id,
-                guildId: message.guild.id,
-                adapterCreator: message.guild.voiceAdapterCreator,
-                selfDeaf: true
-            });
+            let connection = getVoiceConnection(message.guild.id);
+            if (!connection) {
+                connection = joinVoiceChannel({
+                    channelId: voiceChannel.id,
+                    guildId: message.guild.id,
+                    adapterCreator: message.guild.voiceAdapterCreator,
+                    selfDeaf: true
+                });
+            }
 
-            const resource = createAudioResource(RADIO_URL);
+            await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
+
+            const resource = createStreamResource(RADIO_URL);
             player.play(resource);
             connection.subscribe(player);
 
@@ -63,19 +94,11 @@ client.on('messageCreate', async (message) => {
     }
 
     if (command === '!stop') {
-        const voiceChannel = message.member?.voice?.channel;
         player.stop();
-
-        if (voiceChannel) {
-            const connection = joinVoiceChannel({
-                channelId: voiceChannel.id,
-                guildId: message.guild.id,
-                adapterCreator: message.guild.voiceAdapterCreator,
-                selfDeaf: true
-            });
+        const connection = getVoiceConnection(message.guild.id);
+        if (connection) {
             connection.destroy();
         }
-
         return message.reply('⏹️ Radio arrêtée.');
     }
 });
