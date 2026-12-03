@@ -8,9 +8,6 @@
   "dependencies": {
     "discord.js": "^14.16.3",
     "@discordjs/voice": "^0.17.0",
-    "opusscript": "^0.0.8",
-    "ffmpeg-static": "^5.2.0",
-    "fluent-ffmpeg": "^2.1.2"
+    "opusscript": "^0.0.8"
   }
 }
-
