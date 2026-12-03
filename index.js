@@ -6,6 +6,8 @@ const {
   StreamType,
   AudioPlayerStatus,
   NoSubscriberBehavior,
+  entersState,
+  VoiceConnectionStatus,
 } = require('@discordjs/voice');
 const { spawn } = require('child_process');
 
@@ -18,7 +20,7 @@ const client = new Client({
   ],
 });
 
-const RADIO_URL = 'https://stream10.xyz'; // Remplace par l'URL exacte de ton flux radio
+const RADIO_URL = process.env.RADIO_URL || 'https://stream10.xyz';
 
 const player = createAudioPlayer({
   behaviors: {
@@ -38,7 +40,16 @@ function createStreamResource(url) {
     'pipe:1',
   ]);
 
-  ffmpeg.stderr.on('data', () => {});
+  ffmpeg.on('error', (err) => {
+    console.error('Erreur spawn ffmpeg :', err);
+  });
+
+  ffmpeg.stderr.on('data', (data) => {
+    const msg = data.toString();
+    if (msg.toLowerCase().includes('error') || msg.toLowerCase().includes('failed')) {
+      console.error('FFmpeg log :', msg.trim());
+    }
+  });
 
   return createAudioResource(ffmpeg.stdout, {
     inputType: StreamType.Raw,
@@ -52,7 +63,8 @@ client.once('clientReady', () => {
 client.on('messageCreate', async (message) => {
   if (message.author.bot || !message.guild) return;
 
-  if (message.content.trim() === '!radio') {
+  const content = message.content.trim();
+  if (content === '!radio' || content.toLowerCase() === 'paradio') {
     const voiceChannel = message.member?.voice?.channel;
     if (!voiceChannel) {
       return message.reply('Rejoins d’abord un salon vocal !');
@@ -65,6 +77,8 @@ client.on('messageCreate', async (message) => {
         adapterCreator: message.guild.voiceAdapterCreator,
       });
 
+      await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
+
       const resource = createStreamResource(RADIO_URL);
       player.play(resource);
       connection.subscribe(player);
@@ -72,13 +86,21 @@ client.on('messageCreate', async (message) => {
       await message.reply(`Radio lancée dans **${voiceChannel.name}** !`);
     } catch (err) {
       console.error('Erreur commande !radio :', err);
-      await message.reply('Impossible de lancer la radio.');
+      await message.reply(`Erreur lors du lancement : \`${err.message}\``);
     }
   }
 });
 
+player.on(AudioPlayerStatus.Playing, () => {
+  console.log('Lecture audio démarrée.');
+});
+
 player.on('error', (error) => {
   console.error('Erreur lecteur audio :', error);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled Rejection :', err);
 });
 
 client.login(process.env.DISCORD_TOKEN);
