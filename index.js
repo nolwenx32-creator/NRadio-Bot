@@ -3,8 +3,11 @@ const {
   joinVoiceChannel,
   createAudioPlayer,
   createAudioResource,
-  NoSubscriberBehavior
+  StreamType,
+  NoSubscriberBehavior,
+  AudioPlayerStatus
 } = require('@discordjs/voice');
+const prism = require('prism-media');
 
 const client = new Client({
   intents: [
@@ -20,6 +23,17 @@ const RADIO_URL = 'https://stream10.vestaradio.com/NRadio';
 let player;
 let currentConnection;
 
+function createRadioStream() {
+  const demuxer = new prism.opus.OggLogicalBitstream({
+    opusHead: false,
+    pageSizeControl: {
+      maxPackets: 10
+    }
+  });
+
+  return demuxer;
+}
+
 function startRadio(voiceChannel) {
   currentConnection = joinVoiceChannel({
     channelId: voiceChannel.id,
@@ -33,9 +47,23 @@ function startRadio(voiceChannel) {
         noSubscriber: NoSubscriberBehavior.Play
       }
     });
+
+    player.on('error', (err) => {
+      console.error('Erreur lecteur audio :', err);
+    });
+
+    player.on(AudioPlayerStatus.Idle, () => {
+      const nextResource = createAudioResource(RADIO_URL, {
+        inputType: StreamType.Arbitrary
+      });
+      player.play(nextResource);
+    });
   }
 
-  const resource = createAudioResource(RADIO_URL);
+  const resource = createAudioResource(RADIO_URL, {
+    inputType: StreamType.Arbitrary
+  });
+
   player.play(resource);
   currentConnection.subscribe(player);
 }
@@ -59,7 +87,7 @@ client.on('messageCreate', async (message) => {
 
     try {
       startRadio(voiceChannel);
-      return message.reply(`Lecture lancée dans **${voiceChannel.name}** !`);
+      return message.reply(`Lecture de **NRadio** lancée dans **${voiceChannel.name}** !`);
     } catch (error) {
       console.error(error);
       return message.reply('Impossible de lancer la radio.');
