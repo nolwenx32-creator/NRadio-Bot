@@ -5,9 +5,7 @@ const {
     createAudioPlayer,
     createAudioResource,
     StreamType,
-    NoSubscriberBehavior,
-    entersState,
-    VoiceConnectionStatus
+    NoSubscriberBehavior
 } = require('@discordjs/voice');
 const prism = require('prism-media');
 const ffmpegPath = require('ffmpeg-static');
@@ -79,8 +77,6 @@ client.on('messageCreate', async (message) => {
                     selfDeaf: true
                 });
             }
-
-            await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
 
             const resource = createStreamResource(RADIO_URL);
             player.play(resource);
