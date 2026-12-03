@@ -5,6 +5,11 @@ const {
     createAudioResource,
     NoSubscriberBehavior
 } = require('@discordjs/voice');
+const ffmpegPath = require('ffmpeg-static');
+
+if (ffmpegPath) {
+    process.env.FFMPEG_PATH = ffmpegPath;
+}
 
 const client = new Client({
     intents: [
