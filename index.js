@@ -7,7 +7,7 @@ const {
   NoSubscriberBehavior,
   AudioPlayerStatus
 } = require('@discordjs/voice');
-const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
+const ffmpegPath = require('ffmpeg-static');
 const ffmpeg = require('fluent-ffmpeg');
 
 ffmpeg.setFfmpegPath(ffmpegPath);
@@ -110,3 +110,4 @@ client.on('messageCreate', async (message) => {
 });
 
 client.login(process.env.DISCORD_TOKEN);
+        
