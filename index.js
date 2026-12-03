@@ -1,11 +1,9 @@
-      const { Client, GatewayIntentBits } = require('discord.js');
-const { 
-    joinVoiceChannel, 
-    createAudioPlayer, 
-    createAudioResource, 
-    AudioPlayerStatus,
-    VoiceConnectionStatus,
-    entersState
+const { Client, GatewayIntentBits } = require('discord.js');
+const {
+    joinVoiceChannel,
+    createAudioPlayer,
+    createAudioResource,
+    NoSubscriberBehavior
 } = require('@discordjs/voice');
 
 const client = new Client({
@@ -17,58 +15,68 @@ const client = new Client({
     ]
 });
 
-const RADIO_URL = 'https://stream10.vestaradio.com/NRadio';
-const player = createAudioPlayer();
+const RADIO_URL = process.env.RADIO_URL || 'https://stream10.vestaradio.com/NRadio';
 
-client.once('ready', () => {
+const player = createAudioPlayer({
+    behaviors: {
+        noSubscriber: NoSubscriberBehavior.Play
+    }
+});
+
+client.once('clientReady', () => {
     console.log(`Connecté en tant que ${client.user.tag}`);
 });
 
 client.on('messageCreate', async (message) => {
-    if (message.author.bot) return;
+    if (message.author.bot || !message.guild) return;
 
-    if (message.content === '!radio') {
-        const channel = message.member?.voice.channel;
-        if (!channel) {
-            return message.reply('Rejoins d\'abord un salon vocal !');
+    const command = message.content.trim();
+
+    if (command === '!radio') {
+        const voiceChannel = message.member?.voice?.channel;
+        if (!voiceChannel) {
+            return message.reply('Rejoins d’abord un salon vocal !');
         }
 
         try {
             const connection = joinVoiceChannel({
-                channelId: channel.id,
-                guildId: channel.guild.id,
-                adapterCreator: channel.guild.voiceAdapterCreator,
+                channelId: voiceChannel.id,
+                guildId: message.guild.id,
+                adapterCreator: message.guild.voiceAdapterCreator,
                 selfDeaf: true
             });
-
-            // Délai augmenté à 30 secondes pour éviter l'erreur "The operation was aborted"
-            await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
 
             const resource = createAudioResource(RADIO_URL);
             player.play(resource);
             connection.subscribe(player);
 
-            message.reply('📻 **NRadio** est lancée dans le salon vocal !');
+            return message.reply(`📻 **NRadio** est lancée dans **${voiceChannel.name}** !`);
         } catch (error) {
-            console.error(error);
-            message.reply(`❌ Erreur lors du lancement : ${error.message}`);
+            console.error('Erreur commande !radio :', error);
+            return message.reply(`❌ Erreur lors du lancement : ${error.message}`);
         }
     }
 
-    if (message.content === '!stop') {
-        const connection = joinVoiceChannel({
-            channelId: message.member?.voice.channel?.id,
-            guildId: message.guild.id,
-            adapterCreator: message.guild.voiceAdapterCreator,
-        });
+    if (command === '!stop') {
+        const voiceChannel = message.member?.voice?.channel;
         player.stop();
-        connection.destroy();
-        message.reply('⏹️ Radio arrêtée.');
+
+        if (voiceChannel) {
+            const connection = joinVoiceChannel({
+                channelId: voiceChannel.id,
+                guildId: message.guild.id,
+                adapterCreator: message.guild.voiceAdapterCreator,
+                selfDeaf: true
+            });
+            connection.destroy();
+        }
+
+        return message.reply('⏹️ Radio arrêtée.');
     }
 });
 
-player.on('error', error => {
+player.on('error', (error) => {
     console.error(`Erreur du lecteur audio : ${error.message}`);
 });
 
-client.login(process.env.TOKEN);
+client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
