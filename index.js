@@ -19,4 +19,4 @@ client.on('messageCreate', (message) => {
   }
 });
 
-client.login('MTU3ODE2MTg4OTU1MTMxOTEzMA.G2wNb-.Xae6TBJNRKpFawTzAPdB1cqH1IQ0rR4mcD3-MQ');
+client.login('MTU3ODE2MTg4OTU1MTMxOTEzMA.GWqpEE.ha_vY41IEIeHePYGaNnAHNl9AnCThyNwLh_Eas');
