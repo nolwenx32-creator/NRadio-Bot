@@ -82,10 +82,10 @@ client.on('messageCreate', async (message) => {
             player.play(resource);
             connection.subscribe(player);
 
-            return message.reply(`📻 **NRadio** est lancée dans **${voiceChannel.name}** !`);
+            return message.reply(` **NRadio** est lancée dans **${voiceChannel.name}** !`);
         } catch (error) {
             console.error('Erreur commande !radio :', error);
-            return message.reply(`❌ Erreur lors du lancement : ${error.message}`);
+            return message.reply(` Erreur lors du lancement : ${error.message}`);
         }
     }
 
@@ -95,7 +95,7 @@ client.on('messageCreate', async (message) => {
         if (connection) {
             connection.destroy();
         }
-        return message.reply('⏹️ Radio arrêtée.');
+        return message.reply('Radio arrêtée.');
     }
 });
 
