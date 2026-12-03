@@ -1,106 +1,74 @@
-    const { Client, GatewayIntentBits } = require('discord.js');
-const {
-  joinVoiceChannel,
-  createAudioPlayer,
-  createAudioResource,
-  StreamType,
-  AudioPlayerStatus,
-  NoSubscriberBehavior,
-  entersState,
-  VoiceConnectionStatus,
+      const { Client, GatewayIntentBits } = require('discord.js');
+const { 
+    joinVoiceChannel, 
+    createAudioPlayer, 
+    createAudioResource, 
+    AudioPlayerStatus,
+    VoiceConnectionStatus,
+    entersState
 } = require('@discordjs/voice');
-const { spawn } = require('child_process');
 
 const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildVoiceStates,
-  ],
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildVoiceStates,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.MessageContent
+    ]
 });
 
-const RADIO_URL = process.env.RADIO_URL || 'https://stream10.vestaradio.com/NRadio';
+const RADIO_URL = 'https://stream10.vestaradio.com/NRadio';
+const player = createAudioPlayer();
 
-const player = createAudioPlayer({
-  behaviors: {
-    noSubscriber: NoSubscriberBehavior.Play,
-  },
-});
-
-function createStreamResource(url) {
-  const ffmpeg = spawn('ffmpeg', [
-    '-reconnect', '1',
-    '-reconnect_streamed', '1',
-    '-reconnect_delay_max', '5',
-    '-i', url,
-    '-f', 's16le',
-    '-ar', '48000',
-    '-ac', '2',
-    'pipe:1',
-  ]);
-
-  ffmpeg.on('error', (err) => {
-    console.error('Erreur spawn ffmpeg :', err);
-  });
-
-  ffmpeg.stderr.on('data', (data) => {
-    const msg = data.toString();
-    if (msg.toLowerCase().includes('error') || msg.toLowerCase().includes('failed')) {
-      console.error('FFmpeg log :', msg.trim());
-    }
-  });
-
-  return createAudioResource(ffmpeg.stdout, {
-    inputType: StreamType.Raw,
-  });
-}
-
-client.once('clientReady', () => {
-  console.log(`Connecté en tant que ${client.user.tag}`);
+client.once('ready', () => {
+    console.log(`Connecté en tant que ${client.user.tag}`);
 });
 
 client.on('messageCreate', async (message) => {
-  if (message.author.bot || !message.guild) return;
+    if (message.author.bot) return;
 
-  const content = message.content.trim();
-  if (content === '!radio' || content.toLowerCase() === 'paradio') {
-    const voiceChannel = message.member?.voice?.channel;
-    if (!voiceChannel) {
-      return message.reply('Rejoins d’abord un salon vocal !');
+    if (message.content === '!radio') {
+        const channel = message.member?.voice.channel;
+        if (!channel) {
+            return message.reply('Rejoins d\'abord un salon vocal !');
+        }
+
+        try {
+            const connection = joinVoiceChannel({
+                channelId: channel.id,
+                guildId: channel.guild.id,
+                adapterCreator: channel.guild.voiceAdapterCreator,
+                selfDeaf: true
+            });
+
+            // Délai augmenté à 30 secondes pour éviter l'erreur "The operation was aborted"
+            await entersState(connection, VoiceConnectionStatus.Ready, 30_000);
+
+            const resource = createAudioResource(RADIO_URL);
+            player.play(resource);
+            connection.subscribe(player);
+
+            message.reply('📻 **NRadio** est lancée dans le salon vocal !');
+        } catch (error) {
+            console.error(error);
+            message.reply(`❌ Erreur lors du lancement : ${error.message}`);
+        }
     }
 
-    try {
-      const connection = joinVoiceChannel({
-        channelId: voiceChannel.id,
-        guildId: message.guild.id,
-        adapterCreator: message.guild.voiceAdapterCreator,
-      });
-
-      await entersState(connection, VoiceConnectionStatus.Ready, 15_000);
-
-      const resource = createStreamResource(RADIO_URL);
-      player.play(resource);
-      connection.subscribe(player);
-
-      await message.reply(`Radio lancée dans **${voiceChannel.name}** !`);
-    } catch (err) {
-      console.error('Erreur commande !radio :', err);
-      await message.reply(`Erreur lors du lancement : \`${err.message}\``);
+    if (message.content === '!stop') {
+        const connection = joinVoiceChannel({
+            channelId: message.member?.voice.channel?.id,
+            guildId: message.guild.id,
+            adapterCreator: message.guild.voiceAdapterCreator,
+        });
+        player.stop();
+        connection.destroy();
+        message.reply('⏹️ Radio arrêtée.');
     }
-  }
 });
 
-player.on(AudioPlayerStatus.Playing, () => {
-  console.log('Lecture audio démarrée.');
+player.on('error', error => {
+    console.error(`Erreur du lecteur audio : ${error.message}`);
 });
 
-player.on('error', (error) => {
-  console.error('Erreur lecteur audio :', error);
-});
-
-process.on('unhandledRejection', (err) => {
-  console.error('Unhandled Rejection :', err);
-});
-
-client.login(process.env.DISCORD_TOKEN);
+client.login(process.env.TOKEN);
