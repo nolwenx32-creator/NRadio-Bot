@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits } = require('discord.js');
+    const { Client, GatewayIntentBits } = require('discord.js');
 const {
   joinVoiceChannel,
   createAudioPlayer,
@@ -20,7 +20,7 @@ const client = new Client({
   ],
 });
 
-const RADIO_URL = process.env.RADIO_URL || 'https://stream10.xyz';
+const RADIO_URL = process.env.RADIO_URL || 'https://stream10.vestaradio.com/NRadio';
 
 const player = createAudioPlayer({
   behaviors: {
