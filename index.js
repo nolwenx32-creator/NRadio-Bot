@@ -7,6 +7,10 @@ const {
   NoSubscriberBehavior,
   AudioPlayerStatus
 } = require('@discordjs/voice');
+const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
+const ffmpeg = require('fluent-ffmpeg');
+
+ffmpeg.setFfmpegPath(ffmpegPath);
 
 const client = new Client({
   intents: [
@@ -21,6 +25,17 @@ const RADIO_URL = 'https://stream10.vestaradio.com/NRadio';
 
 let player;
 let currentConnection;
+
+function createRadioStream() {
+  return ffmpeg(RADIO_URL)
+    .audioCodec('libopus')
+    .format('ogg')
+    .outputOptions('-frame_duration', '20')
+    .on('error', (err) => {
+      console.error('Erreur FFmpeg :', err.message);
+    })
+    .pipe();
+}
 
 function startRadio(voiceChannel) {
   currentConnection = joinVoiceChannel({
@@ -41,15 +56,15 @@ function startRadio(voiceChannel) {
     });
 
     player.on(AudioPlayerStatus.Idle, () => {
-      const resource = createAudioResource(RADIO_URL, {
-        inputType: StreamType.Arbitrary
+      const resource = createAudioResource(createRadioStream(), {
+        inputType: StreamType.OggOpus
       });
       player.play(resource);
     });
   }
 
-  const resource = createAudioResource(RADIO_URL, {
-    inputType: StreamType.Arbitrary
+  const resource = createAudioResource(createRadioStream(), {
+    inputType: StreamType.OggOpus
   });
 
   player.play(resource);
@@ -95,4 +110,3 @@ client.on('messageCreate', async (message) => {
 });
 
 client.login(process.env.DISCORD_TOKEN);
-             
