@@ -39,6 +39,7 @@ function createStreamResource(url) {
             '-reconnect_streamed', '1',
             '-reconnect_delay_max', '5',
             '-user_agent', 'Mozilla/5.0',
+            '-re',
             '-i', url,
             '-analyzeduration', '0',
             '-loglevel', '0',
