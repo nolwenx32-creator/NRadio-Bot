@@ -1,4 +1,3 @@
-         
 const { Client, GatewayIntentBits } = require('discord.js');
 const {
     joinVoiceChannel,
@@ -8,7 +7,7 @@ const {
     StreamType,
     NoSubscriberBehavior
 } = require('@discordjs/voice');
-const prism = requires('prism-media');
+const prism = require('prism-media');
 const ffmpegPath = require('ffmpeg-static');
 const http = require('http');
 
@@ -70,4 +69,49 @@ client.on('messageCreate', async (message) => {
         }
 
         try {
-            let connection = getVoiceConnection(message.
+            let connection = getVoiceConnection(message.guild.id);
+            if (!connection) {
+          connection = joinVoiceChannel({
+                    channelId: voiceChannel.id,
+                    guildId: message.guild.id,
+                    adapterCreator: message.guild.voiceAdapterCreator,
+                    selfDeaf: true
+                });
+            }
+
+            const resource = createStreamResource(RADIO_URL);
+            player.play(resource);
+            connection.subscribe(player);
+
+            return message.reply(`📻 **NRadio** est lancée dans **${voiceChannel.name}** !`);
+        } catch (error) {
+            console.error('Erreur commande !radio :', error);
+            return message.reply(`❌ Erreur lors du lancement : ${error.message}`);
+        }
+    }
+
+    if (command === '!stop') {
+        player.stop();
+        const connection = getVoiceConnection(message.guild.id);
+        if (connection) {
+            connection.destroy();
+        }
+        return message.reply('⏹️ Radio arrêtée.');
+    }
+});
+
+player.on('error', (error) => {
+    console.error(`Erreur du lecteur audio : ${error.message}`);
+});
+
+const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end('OK');
+});
+
+const PORT = process.env.PORT || 8080;
+server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Serveur HTTP Fly.io en écoute sur ${PORT}`);
+});
+
+client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);             
