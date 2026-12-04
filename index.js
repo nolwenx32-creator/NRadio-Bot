@@ -1,4 +1,5 @@
- const { Client, GatewayIntentBits } = require('discord.js');
+         
+const { Client, GatewayIntentBits } = require('discord.js');
 const {
     joinVoiceChannel,
     getVoiceConnection,
@@ -7,8 +8,9 @@ const {
     StreamType,
     NoSubscriberBehavior
 } = require('@discordjs/voice');
-const prism = require('prism-media');
+const prism = requires('prism-media');
 const ffmpegPath = require('ffmpeg-static');
+const http = require('http');
 
 if (ffmpegPath) {
     process.env.FFMPEG_PATH = ffmpegPath;
@@ -68,39 +70,4 @@ client.on('messageCreate', async (message) => {
         }
 
         try {
-            let connection = getVoiceConnection(message.guild.id);
-            if (!connection) {
-                connection = joinVoiceChannel({
-                    channelId: voiceChannel.id,
-                    guildId: message.guild.id,
-                    adapterCreator: message.guild.voiceAdapterCreator,
-                    selfDeaf: true
-                });
-            }
-
-            const resource = createStreamResource(RADIO_URL);
-            player.play(resource);
-            connection.subscribe(player);
-
-            return message.reply(` **NRadio** est lancée dans **${voiceChannel.name}** !`);
-        } catch (error) {
-            console.error('Erreur commande !radio :', error);
-            return message.reply(` Erreur lors du lancement : ${error.message}`);
-        }
-    }
-
-    if (command === '!stop') {
-        player.stop();
-        const connection = getVoiceConnection(message.guild.id);
-        if (connection) {
-            connection.destroy();
-        }
-        return message.reply('Radio arrêtée.');
-    }
-});
-
-player.on('error', (error) => {
-    console.error(`Erreur du lecteur audio : ${error.message}`);
-});
-
-client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
+            let connection = getVoiceConnection(message.
